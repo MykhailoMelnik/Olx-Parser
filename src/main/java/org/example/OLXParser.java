@@ -6,15 +6,16 @@ import org.jsoup.nodes.Element;
 import org.jsoup.select.Elements;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.ArrayList;
 
 public class OLXParser {
 
-    public static void main(String[] args) {
-        var id =1;
-
+    public List<OLXAd> parseAds(String baseUrl, boolean showTitle, boolean showPrice, boolean showLink, boolean showLocation, boolean showDate) {
+        List<OLXAd> ads = new ArrayList<>();
+        var id = 1;
 
         try {
-            String baseUrl = "https://www.olx.ua/uk/elektronika/kompyutery-i-komplektuyuschie/nastolnye-kompyutery/q-компьютер/?currency=UAH&search%5Bfilter_float_price:from%5D=9000&search%5Bfilter_float_price:to%5D=10000"; // Заміни на потрібну категорію
             String currentPageUrl = baseUrl;
 
             while (currentPageUrl != null) {
@@ -25,8 +26,8 @@ public class OLXParser {
                         .get();
 
                 // Отримуємо всі оголошення
-                Elements ads = doc.select("div[data-cy=l-card]");
-                for (Element ad : ads) {
+                Elements adElements = doc.select("div[data-cy=l-card]");
+                for (Element ad : adElements) {
 
                     // Отримуємо заголовок
                     Element titleElement = ad.selectFirst("div[data-cy=ad-card-title] h4");
@@ -36,22 +37,55 @@ public class OLXParser {
                     Element priceElement = ad.selectFirst("p[data-testid=ad-price]");
                     String price = priceElement != null ? priceElement.text() : "Ціна не вказана";
 
-                    // Отримуємо посилання на оголошення
+                    // Отримуємо посилання на оголошення - спробуємо різні селектори
+                    String link = "Немає посилання";
                     Element linkElement = ad.selectFirst("a.css-qo0cxu");
-                    String link = linkElement != null ? linkElement.attr("href") : "Немає посилання";
+                    
+                    if (linkElement == null) {
+                        linkElement = ad.selectFirst("a[href*='/uk/d/']");
+                    }
+                    if (linkElement == null) {
+                        linkElement = ad.selectFirst("a[data-cy='l-card']");
+                    }
+                    if (linkElement == null) {
+                        linkElement = ad.selectFirst("a");
+                    }
+                    
+                    if (linkElement != null) {
+                        link = linkElement.attr("href");
+                    }
 
                     // Якщо лінк відносний, додаємо домен OLX
-                    if (!link.startsWith("http")) {
+                    if (link != null && !link.equals("Немає посилання") && !link.startsWith("http")) {
                         link = "https://www.olx.ua" + link;
                     }
 
-//                    System.out.println(id);
+                    // Отримуємо місце та дату
+                    String location = "Місце не вказано";
+                    String date = "Дата не вказана";
+                    
+                    Element locationElement = ad.selectFirst("p:contains('-')");
+                    if (locationElement != null) {
+                        String locationText = locationElement.text();
+                        if (locationText.contains(" - ")) {
+                            String[] parts = locationText.split(" - ");
+                            if (parts.length >= 2) {
+                                location = parts[0];
+                                date = parts[1];
+                            }
+                        }
+                    }
+
+                    // Додаємо оголошення до списку
+                    OLXAd adObject = new OLXAd(title, price, link, location, date);
+                    ads.add(adObject);
+
+                    // Виводимо в консоль для діагностики
                     System.out.println("Назва: " + title);
                     System.out.println("Ціна: " + price);
+                    System.out.println("Посилання: " + link);
                     System.out.println();
-//                    System.out.println("Посилання: " + link);
 
-//                    System.out.println("----------------------");
                     id++;
                 }
 
@@ -74,5 +108,7 @@ public class OLXParser {
         } catch (Exception e) {
             e.printStackTrace();
         }
+        
+        return ads;
     }
 }

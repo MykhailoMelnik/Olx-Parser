@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OLX Parser</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        input[type="text"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .checkbox-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border: 1px solid #e1e5e9;
+        }
+        
+        .checkbox-item input[type="checkbox"] {
+            margin-right: 10px;
+            transform: scale(1.2);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .results {
+            margin-top: 30px;
+            max-height: 500px;
+            overflow-y: auto;
+            border: 1px solid #e1e5e9;
+            border-radius: 8px;
+        }
+        
+        .ad-item {
+            padding: 15px;
+            border-bottom: 1px solid #e1e5e9;
+            background: white;
+        }
+        
+        .ad-item:last-child {
+            border-bottom: none;
+        }
+        
+        .ad-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .ad-price {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .ad-link {
+            color: #007bff;
+            text-decoration: none;
+        }
+        
+        .ad-link:hover {
+            text-decoration: underline;
+        }
+        
+        .ad-location, .ad-date {
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 OLX Parser</h1>
+            <p>Швидкий парсер оголошень з OLX.ua</p>
+        </div>
+        
+        <div class="content">
+            <form id="parserForm">
+                <div class="form-group">
+                    <label for="baseUrl">URL сторінки OLX:</label>
+                    <input type="text" id="baseUrl" name="baseUrl" 
+                           placeholder="https://www.olx.ua/uk/list/q-компьютер-игровой/?search%5Bfilter_float_price:from%5D=10000&search%5Bfilter_float_price:to%5D=10500"
+                           required>
+                </div>
+                
+                <div class="form-group">
+                    <label>Виберіть інформацію для виведення:</label>
+                    <div class="checkbox-group">
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="showTitle" name="showTitle" checked>
+                            <label for="showTitle">Назва оголошення</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="showPrice" name="showPrice" checked>
+                            <label for="showPrice">Ціна</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="showLink" name="showLink" checked>
+                            <label for="showLink">Посилання</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="showLocation" name="showLocation">
+                            <label for="showLocation">Місце</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="checkbox" id="showDate" name="showDate">
+                            <label for="showDate">Дата</label>
+                        </div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn" id="parseBtn">
+                    🚀 Почати парсинг
+                </button>
+            </form>
+            
+            <div id="results" class="results" style="display: none;">
+                <div id="loading" class="loading" style="display: none;">
+                    ⏳ Завантаження оголошень...
+                </div>
+                <div id="error" class="error" style="display: none;"></div>
+                <div id="adsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('parserForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const btn = document.getElementById('parseBtn');
+            const results = document.getElementById('results');
+            const loading = document.getElementById('loading');
+            const error = document.getElementById('error');
+            const adsList = document.getElementById('adsList');
+            
+            // Показуємо результати та завантаження
+            results.style.display = 'block';
+            loading.style.display = 'block';
+            error.style.display = 'none';
+            adsList.innerHTML = '';
+            btn.disabled = true;
+            btn.textContent = '⏳ Парсинг...';
+            
+            // Збираємо дані форми
+            const formData = new FormData();
+            formData.append('baseUrl', document.getElementById('baseUrl').value);
+            formData.append('showTitle', document.getElementById('showTitle').checked);
+            formData.append('showPrice', document.getElementById('showPrice').checked);
+            formData.append('showLink', document.getElementById('showLink').checked);
+            formData.append('showLocation', document.getElementById('showLocation').checked);
+            formData.append('showDate', document.getElementById('showDate').checked);
+            
+            try {
+                const response = await fetch('/parse', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error('Помилка сервера');
+                }
+                
+                const ads = await response.json();
+                
+                // Приховуємо завантаження
+                loading.style.display = 'none';
+                
+                if (ads.length === 0) {
+                    adsList.innerHTML = '<div class="ad-item">Не знайдено оголошень</div>';
+                } else {
+                    ads.forEach(ad => {
+                        const adDiv = document.createElement('div');
+                        adDiv.className = 'ad-item';
+                        
+                        let adHtml = '';
+                        if (document.getElementById('showTitle').checked && ad.title) {
+                            adHtml += `<div class="ad-title">${ad.title}</div>`;
+                        }
+                        if (document.getElementById('showPrice').checked && ad.price) {
+                            adHtml += `<div class="ad-price">${ad.price}</div>`;
+                        }
+                        if (document.getElementById('showLink').checked && ad.link) {
+                            adHtml += `<div><a href="${ad.link}" target="_blank" class="ad-link">Відкрити оголошення</a></div>`;
+                        }
+                        if (document.getElementById('showLocation').checked && ad.location) {
+                            adHtml += `<div class="ad-location">📍 ${ad.location}</div>`;
+                        }
+                        if (document.getElementById('showDate').checked && ad.date) {
+                            adHtml += `<div class="ad-date">📅 ${ad.date}</div>`;
+                        }
+                        
+                        adDiv.innerHTML = adHtml;
+                        adsList.appendChild(adDiv);
+                    });
+                }
+                
+            } catch (err) {
+                loading.style.display = 'none';
+                error.style.display = 'block';
+                error.textContent = 'Помилка: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🚀 Почати парсинг';
+            }
+        });
+    </script>
+</body>
+</html> 
