@@ -166,6 +166,49 @@
             border-radius: 8px;
             margin-top: 20px;
         }
+        
+        .btn-export {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .btn-export:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        
+        .btn-export:active {
+            transform: translateY(0);
+        }
+        
+        /* Стилі для фіксованих кнопок експорту */
+        #exportButtons {
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border: 1px solid #e1e5e9;
+        }
+        
+        /* Анімація появи кнопок */
+        #exportButtons[style*="display: block"] {
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
     </style>
 </head>
 <body>
@@ -215,13 +258,32 @@
                 </button>
             </form>
             
-            <div id="results" class="results" style="display: none;">
-                <div id="loading" class="loading" style="display: none;">
-                    ⏳ Завантаження оголошень...
+                            <!-- Кнопки для експорту (фіксовані зверху) -->
+                <div id="exportButtons" style="display: none; margin-bottom: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; position: sticky; top: 0; z-index: 100;">
+                    <h3 style="margin: 0 0 15px 0; color: #333;">📋 Експорт результатів</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+                        <button type="button" class="btn-export" onclick="copyToClipboard()">
+                            📋 Копіювати в буфер
+                        </button>
+                        <button type="button" class="btn-export" onclick="downloadAsTxt()">
+                            📄 Зберегти як TXT
+                        </button>
+                        <button type="button" class="btn-export" onclick="downloadAsCsv()">
+                            📊 Зберегти як CSV
+                        </button>
+                        <button type="button" class="btn-export" onclick="downloadAsJson()">
+                            📋 Зберегти як JSON
+                        </button>
+                    </div>
                 </div>
-                <div id="error" class="error" style="display: none;"></div>
-                <div id="adsList"></div>
-            </div>
+                
+                <div id="results" class="results" style="display: none;">
+                    <div id="loading" class="loading" style="display: none;">
+                        ⏳ Завантаження оголошень...
+                    </div>
+                    <div id="error" class="error" style="display: none;"></div>
+                    <div id="adsList"></div>
+                </div>
         </div>
     </div>
 
@@ -234,12 +296,14 @@
             const loading = document.getElementById('loading');
             const error = document.getElementById('error');
             const adsList = document.getElementById('adsList');
+            const exportButtons = document.getElementById('exportButtons');
             
             // Показуємо результати та завантаження
             results.style.display = 'block';
             loading.style.display = 'block';
             error.style.display = 'none';
             adsList.innerHTML = '';
+            exportButtons.style.display = 'none';
             btn.disabled = true;
             btn.textContent = '⏳ Парсинг...';
             
@@ -270,6 +334,9 @@
                 if (ads.length === 0) {
                     adsList.innerHTML = '<div class="ad-item">Не знайдено оголошень</div>';
                 } else {
+                    // Зберігаємо дані для експорту
+                    window.currentAds = ads;
+                    
                     ads.forEach(ad => {
                         const adDiv = document.createElement('div');
                         adDiv.className = 'ad-item';
@@ -294,6 +361,17 @@
                         adDiv.innerHTML = adHtml;
                         adsList.appendChild(adDiv);
                     });
+                    
+                    // Показуємо кнопки експорту
+                    exportButtons.style.display = 'block';
+                    
+                    // Плавно прокручуємо до кнопок експорту
+                    setTimeout(() => {
+                        exportButtons.scrollIntoView({ 
+                            behavior: 'smooth', 
+                            block: 'start' 
+                        });
+                    }, 100);
                 }
                 
             } catch (err) {
@@ -305,6 +383,135 @@
                 btn.textContent = '🚀 Почати парсинг';
             }
         });
+        
+        // Функції для експорту
+        function copyToClipboard() {
+            if (!window.currentAds || window.currentAds.length === 0) {
+                alert('Немає даних для копіювання');
+                return;
+            }
+            
+            let text = '📋 Оголошення з OLX:\n\n';
+            window.currentAds.forEach((ad, index) => {
+                text += `${index + 1}. `;
+                if (document.getElementById('showTitle').checked && ad.title) {
+                    text += `Назва: ${ad.title}\n`;
+                }
+                if (document.getElementById('showPrice').checked && ad.price) {
+                    text += `Ціна: ${ad.price}\n`;
+                }
+                if (document.getElementById('showLink').checked && ad.link) {
+                    text += `Посилання: ${ad.link}\n`;
+                }
+                if (document.getElementById('showLocation').checked && ad.location) {
+                    text += `Місце: ${ad.location}\n`;
+                }
+                if (document.getElementById('showDate').checked && ad.date) {
+                    text += `Дата: ${ad.date}\n`;
+                }
+                text += '\n';
+            });
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('✅ Дані скопійовано в буфер обміну!');
+            }).catch(() => {
+                // Fallback для старих браузерів
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+                alert('✅ Дані скопійовано в буфер обміну!');
+            });
+        }
+        
+        function downloadAsTxt() {
+            if (!window.currentAds || window.currentAds.length === 0) {
+                alert('Немає даних для збереження');
+                return;
+            }
+            
+            let text = '📋 Оголошення з OLX\n';
+            text += 'Дата експорту: ' + new Date().toLocaleString('uk-UA') + '\n\n';
+            
+            window.currentAds.forEach((ad, index) => {
+                text += `${index + 1}. `;
+                if (document.getElementById('showTitle').checked && ad.title) {
+                    text += `Назва: ${ad.title}\n`;
+                }
+                if (document.getElementById('showPrice').checked && ad.price) {
+                    text += `Ціна: ${ad.price}\n`;
+                }
+                if (document.getElementById('showLink').checked && ad.link) {
+                    text += `Посилання: ${ad.link}\n`;
+                }
+                if (document.getElementById('showLocation').checked && ad.location) {
+                    text += `Місце: ${ad.location}\n`;
+                }
+                if (document.getElementById('showDate').checked && ad.date) {
+                    text += `Дата: ${ad.date}\n`;
+                }
+                text += '\n';
+            });
+            
+            downloadFile(text, 'olx-ads.txt', 'text/plain');
+        }
+        
+        function downloadAsCsv() {
+            if (!window.currentAds || window.currentAds.length === 0) {
+                alert('Немає даних для збереження');
+                return;
+            }
+            
+            let csv = 'Назва,Ціна,Посилання,Місце,Дата\n';
+            
+            window.currentAds.forEach(ad => {
+                const title = (document.getElementById('showTitle').checked && ad.title) ? `"${ad.title.replace(/"/g, '""')}"` : '';
+                const price = (document.getElementById('showPrice').checked && ad.price) ? `"${ad.price.replace(/"/g, '""')}"` : '';
+                const link = (document.getElementById('showLink').checked && ad.link) ? `"${ad.link.replace(/"/g, '""')}"` : '';
+                const location = (document.getElementById('showLocation').checked && ad.location) ? `"${ad.location.replace(/"/g, '""')}"` : '';
+                const date = (document.getElementById('showDate').checked && ad.date) ? `"${ad.date.replace(/"/g, '""')}"` : '';
+                
+                csv += `${title},${price},${link},${location},${date}\n`;
+            });
+            
+            downloadFile(csv, 'olx-ads.csv', 'text/csv');
+        }
+        
+        function downloadAsJson() {
+            if (!window.currentAds || window.currentAds.length === 0) {
+                alert('Немає даних для збереження');
+                return;
+            }
+            
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                totalAds: window.currentAds.length,
+                ads: window.currentAds.map(ad => ({
+                    title: ad.title || '',
+                    price: ad.price || '',
+                    link: ad.link || '',
+                    location: ad.location || '',
+                    date: ad.date || ''
+                }))
+            };
+            
+            const json = JSON.stringify(exportData, null, 2);
+            downloadFile(json, 'olx-ads.json', 'application/json');
+        }
+        
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
     </script>
 </body>
 </html> 
